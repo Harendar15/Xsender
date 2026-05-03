@@ -1,0 +1,3 @@
+<meta name="bee-endpoint" content="https://auth.getbee.io/apiauth">
+<meta name="bee-client-id" content="<?php echo e(json_decode(site_settings("available_plugins"), true)['beefree']['client_id']); ?>">
+<meta name="bee-client-secret" content="<?php echo e(json_decode(site_settings("available_plugins"), true)['beefree']['client_secret']); ?>"><?php /**PATH /home/gghmvqpi/gdcs.in/src/resources/views/partials/content/additional/header/bee_free.blade.php ENDPATH**/ ?>

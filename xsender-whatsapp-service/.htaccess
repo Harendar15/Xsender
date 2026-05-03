@@ -1,0 +1,12 @@
+# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN
+PassengerAppRoot "/home/gghmvqpi/gdcs.in/xsender-whatsapp-service"
+PassengerBaseURI "/"
+PassengerNodejs "/home/gghmvqpi/nodevenv/gdcs.in/xsender-whatsapp-service/20/bin/node"
+PassengerAppType node
+PassengerStartupFile server.js
+# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END
+# DO NOT REMOVE OR MODIFY. CLOUDLINUX ENV VARS CONFIGURATION BEGIN
+<IfModule Litespeed>
+SetEnv API_KEY DnDwtXXBK190ALkwdNBQ9MriFF5YJPJB
+</IfModule>
+# DO NOT REMOVE OR MODIFY. CLOUDLINUX ENV VARS CONFIGURATION END

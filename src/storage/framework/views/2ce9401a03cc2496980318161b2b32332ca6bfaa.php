@@ -1,0 +1,277 @@
+<?php if(check_open_ai_text_availability()): ?>
+<div class="modal fade" id="aiTextModal" tabindex="-1" aria-labelledby="aiTextModal" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-md">
+        <form id="AiForm" method="post">
+            <?php echo csrf_field(); ?>
+            <?php
+                $countries = json_decode(file_get_contents(resource_path('country_code/') . 'languages.json'),true);
+            ?>
+            
+            <div class="modal-content ai-modal-content">
+                <!-- Header -->
+                <div class="modal-header ai-modal-header">
+                    <div class="ai-modal-title-wrapper flex-grow-1 pb-4">
+                        <div class="d-flex flex-column justify-content-start">
+                            
+                            <h5 class="modal-title fw-bold mb-1"><?php echo e(translate('AI Assistance')); ?></h5>
+                            <p class="mb-0 text-muted"><?php echo e(translate('Enhance your content with AI')); ?></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-body ai-modal-body">
+                    <!-- Loading Overlay -->
+                    <div class="ai-content-loader d-none">
+                        <div class="ai-loading-content">
+                            <div class="ai-spinner">
+                                <div class="ai-spinner-ring"></div>
+                                <div class="ai-spinner-ring-active"></div>
+                            </div>
+                            <div class="ai-loading-text">
+                                <p class="ai-loading-title"><?php echo e(translate('Generating content...')); ?></p>
+                                <p class="ai-loading-subtitle"><?php echo e(translate('AI is working on your request')); ?></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Content Input Section -->
+                    <div class="ai-content-input-section">
+                        <label class="ai-form-label" for="custom_prompt">
+                            <i class="ri-file-text-line ai-label-icon"></i>
+                            <?php echo e(translate("Your Content")); ?> <span class="text-danger">*</span>
+                        </label>
+                        <textarea class="form-control ai-prompt-input custom-prompt" 
+                                  placeholder="<?php echo e(translate("Enter your content here...")); ?>" 
+                                  name="custom_prompt" 
+                                  id="custom_prompt" 
+                                  cols="30" 
+                                  rows="5"></textarea>
+                        <div class="ai-content-stats">
+                            <span class="ai-char-count">0 <?php echo e(translate('characters')); ?></span>
+                            <span class="ai-word-count">0 <?php echo e(translate('words')); ?></span>
+                        </div>
+                    </div>
+
+                    <!-- Result Section -->
+                    <div class="result-section d-none">
+                        <div class="ai-result-card">
+                            <div class="ai-result-header">
+                                <div class="ai-result-title-wrapper">
+                                    <div class="ai-result-icon">
+                                        <i class="ri-bard-line"></i>
+                                    </div>
+                                    <h6 class="ai-result-title"><?php echo e(translate("AI Result")); ?></h6>
+                                </div>
+                                <div class="ai-result-actions">
+                                    <button type="button" class="btn ai-action-btn ai-copy-btn copy-ai-content" 
+                                            title="<?php echo e(translate('Copy')); ?>" data-bs-toggle="tooltip">
+                                        <i class="ri-file-copy-line"></i>
+                                        <span class="ai-btn-text"><?php echo e(translate('Copy')); ?></span>
+                                    </button>
+                                    <button type="button" class="btn ai-action-btn ai-download-btn download-text" 
+                                            title="<?php echo e(translate('Download')); ?>" data-bs-toggle="tooltip">
+                                        <i class="ri-download-2-line"></i>
+                                        <span class="ai-btn-text"><?php echo e(translate('Download')); ?></span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="ai-result-content">
+                                <textarea readonly class="ai-result form-control" rows="10"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Main Content -->
+                    <div class="ai-content-generate">
+                        <!-- Default View -->
+                        <div class="default-section fade-in">
+                            <div class="ai-section-header">
+                                <h3 class="ai-section-title"><?php echo e(translate('What do you want to do?')); ?></h3>
+                                <p class="ai-section-subtitle"><?php echo e(translate('Here are some ideas to get you started')); ?></p>
+                            </div>
+
+                            <!-- Quick Actions -->
+                            <div class="ai-quick-actions">
+                                <?php
+                                    $quickActions = [
+                                        'improve_it' => ['icon' => 'ri-magic-line', 'color' => 'primary', 'desc' => 'Enhance overall quality and clarity'],
+                                        'grammar_correction' => ['icon' => 'ri-check-double-line', 'color' => 'secondary', 'desc' => 'Fix grammatical errors and typos'],
+                                        'make_it_more_detailed' => ['icon' => 'ri-file-text-line', 'color' => 'trinary', 'desc' => 'Add more depth and information']
+                                    ];
+                                ?>
+
+                                <?php $__currentLoopData = $quickActions; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $action): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                <button name="ai_option" value="<?php echo e($key); ?>" type="submit" class="ai-quick-action-btn option-btn">
+                                    <div class="ai-action-icon ai-action-icon-<?php echo e($action['color']); ?>">
+                                        <i class="<?php echo e($action['icon']); ?>"></i>
+                                    </div>
+                                    <div class="ai-action-content">
+                                        <div class="ai-action-title"><?php echo e(k2t($key)); ?></div>
+                                        <div class="ai-action-desc"><?php echo e(translate($action['desc'])); ?></div>
+                                    </div>
+                                </button>
+                                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+
+                                <!-- More Options Button -->
+                                <button type="button" id="more-option" class="ai-expandable-btn">
+                                    <div class="ai-expandable-content">
+                                        <div class="ai-action-icon ai-action-icon-gradient">
+                                            <i class="ri-more-line"></i>
+                                        </div>
+                                        <div class="ai-action-content">
+                                            <div class="ai-action-title"><?php echo e(translate('More Options')); ?></div>
+                                            <div class="ai-action-desc"><?php echo e(translate('Explore all rewriting and tone options')); ?></div>
+                                        </div>
+                                    </div>
+                                    <i class="ri-arrow-down-s-line ai-expandable-arrow"></i>
+                                </button>
+
+                                <!-- Translate Button -->
+                                <button type="button" id="translate-option" class="ai-expandable-btn">
+                                    <div class="ai-expandable-content">
+                                        <div class="ai-action-icon ai-action-icon-gradient">
+                                            <i class="ri-translate"></i>
+                                        </div>
+                                        <div class="ai-action-content">
+                                            <div class="ai-action-title"><?php echo e(translate('Translate')); ?></div>
+                                            <div class="ai-action-desc"><?php echo e(translate('Translate to different languages')); ?></div>
+                                        </div>
+                                    </div>
+                                    <i class="ri-arrow-down-s-line ai-expandable-arrow"></i>
+                                </button>
+                            </div>
+
+                            <!-- Divider -->
+                            <div class="ai-divider">
+                                <span class="ai-divider-text"><?php echo e(translate('OR')); ?></span>
+                            </div>
+
+                            <!-- Custom Prompt -->
+                            <div class="ai-custom-prompt-card">
+                                <div class="ai-custom-prompt-header">
+                                    <h6 class="ai-custom-prompt-title">
+                                        <i class="ri-magic-line"></i>
+                                        <?php echo e(translate("Make Your Own Prompt")); ?>
+
+                                    </h6>
+                                    <p class="ai-custom-prompt-desc"><?php echo e(translate("Describe exactly what you want the AI to do with your content")); ?></p>
+                                </div>
+                                <div class="ai-custom-prompt-content">
+                                    <div class="ai-prompt-input-group">
+                                        <input name="custom_prompt_option" id="custom_prompt_option" 
+                                               class="form-control custom-prompt-option" type="text"  
+                                               placeholder="<?php echo e(translate('Ex: Make it more friendly and conversational...')); ?>">
+                                        <button type="submit" class="btn ai-prompt-submit-btn">
+                                            <i class="ri-send-plane-fill"></i>
+                                        </button>
+                                    </div>
+                                    <div class="ai-prompt-suggestions">
+                                        <?php $__currentLoopData = config("setting.ai.manual_suggestions"); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $suggestion): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                        <span class="ai-suggestion-badge" data-suggestion="<?php echo e($suggestion); ?>"><?php echo e(translate($suggestion)); ?></span>
+                                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- More Options View -->
+                        <div class="ai-options fade-in d-none">
+                            <div class="ai-back-header">
+                                <button type="button" class="ai-back-btn ai-option-closer">
+                                    <i class="ri-arrow-left-line"></i>
+                                    <?php echo e(translate("Back to main options")); ?>
+
+                                </button>
+                            </div>
+                            
+                            <div class="ai-option-wrapper" data-simplebar>
+                                <!-- Rewrite Options -->
+                                <div class="ai-option-card">
+                                    <div class="ai-option-card-header">
+                                        <h6 class="ai-option-card-title">
+                                            <i class="ri-file-text-line"></i>
+                                            <?php echo e(translate("Rewrite It")); ?>
+
+                                        </h6>
+                                        <p class="ai-option-card-desc"><?php echo e(translate("Choose how you want to improve your content")); ?></p>
+                                    </div>
+                                    <div class="ai-option-list">
+                                        <?php $__currentLoopData = collect(get_ai_option()); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $option): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                        <button name="ai_option" value="<?php echo e($key); ?>" type="submit" class="ai-option-item option-btn">
+                                            <i class="ri-arrow-right-line ai-option-icon"></i>
+                                            <?php echo e(k2t($key)); ?>
+
+                                        </button>
+                                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                    </div>
+                                </div>
+
+                                <!-- Tone Options -->
+                                <div class="ai-option-card">
+                                    <div class="ai-option-card-header">
+                                        <h6 class="ai-option-card-title">
+                                            <i class="ri-message-3-line"></i>
+                                            <?php echo e(translate('Adjust Tone')); ?>
+
+                                        </h6>
+                                        <p class="ai-option-card-desc"><?php echo e(translate("Change the tone and style of your content")); ?></p>
+                                    </div>
+                                    <div class="ai-option-list">
+                                        <?php $__currentLoopData = collect(get_ai_tone()); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $tone): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                        <button name="ai_tone" value="<?php echo e($key); ?>" type="submit" class="ai-option-item option-btn">
+                                            <i class="ri-arrow-right-line ai-option-icon"></i>
+                                            <?php echo e(Arr::get($tone,'display_name')); ?>
+
+                                        </button>
+                                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Translate Section -->
+                        <div class="translate-section fade-in d-none">
+                            <div class="ai-back-header">
+                                <button type="button" class="ai-back-btn ai-option-closer">
+                                    <i class="ri-arrow-left-line"></i>
+                                    <?php echo e(translate("Back to main options")); ?>
+
+                                </button>
+                            </div>
+
+                            <div class="ai-translate-card">
+                                <div class="ai-translate-header">
+                                    <h6 class="ai-translate-title">
+                                        <i class="ri-translate"></i>
+                                        <?php echo e(translate("Choose Language")); ?>
+
+                                    </h6>
+                                    <p class="ai-translate-desc"><?php echo e(translate("Select the language you want to translate your content to")); ?></p>
+                                </div>
+                                <div class="ai-translate-content">
+                                    <select class="form-select ai-lang" name="language" id="ai-language" data-placeholder="<?php echo e(translate('Select a language...')); ?>">
+                                        <option select disabled value=""><?php echo e(translate("Select a language")); ?></option>
+                                        <?php $__currentLoopData = $countries; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $code => $country): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                        <option value="<?php echo e($country['name']); ?>">
+                                            <?php echo e(limit_words($country['name'],45)); ?>
+
+                                        </option>
+                                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                    </select>
+                                    <button type="submit" class="ai-translate-btn mt-4 d-none" id="ai-translate-submit">
+                                        <i class="ri-translate"></i>
+                                        <span class="ai-translate-text"><?php echo e(translate('Translate to')); ?></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <input hidden type="text" class="ai-content-option">
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+<?php endif; ?>
+<?php /**PATH /home/gghmvqpi/gdcs.in/src/resources/views/partials/ai/text/modal.blade.php ENDPATH**/ ?>
